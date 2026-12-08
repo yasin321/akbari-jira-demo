@@ -23,6 +23,7 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
+  html { overflow-x: hidden; max-width: 100%; }
   body {
     font-family: "Vazirmatn", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
     background: var(--bg);
@@ -1360,8 +1361,7 @@ function downloadSampleCSV() {
   const stripHtml = s => s.replace(/<[^>]+>/g, '').trim();
   const lines = [d.headers.join(',')];
   d.rows.forEach(r => lines.push(r.map(c => '"' + stripHtml(c).replace(/"/g, '""') + '"').join(',')));
-  const blob = new Blob(["﻿" + lines.join('
-')], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -1546,15 +1546,19 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') prevSlide();
 });
 
-// Mobile swipe support
-let touchX = 0;
+// Mobile swipe support (ignores vertical scroll & table horizontal scroll)
+let touchX = 0, touchY = 0, touchIgnore = false;
 document.getElementById('stage').addEventListener('touchstart', e => {
+  touchIgnore = !!e.target.closest('.tbl-wrap, .dots, .tab-bar');
   touchX = e.changedTouches[0].screenX;
+  touchY = e.changedTouches[0].screenY;
 }, { passive: true });
 document.getElementById('stage').addEventListener('touchend', e => {
+  if (touchIgnore) return;
   const dx = e.changedTouches[0].screenX - touchX;
-  if (Math.abs(dx) > 65) {
-    if (dx > 0) nextSlide(); // swipe right in RTL -> next
+  const dy = e.changedTouches[0].screenY - touchY;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (dx > 0) nextSlide();
     else prevSlide();
   }
 }, { passive: true });
